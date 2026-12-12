@@ -2,18 +2,17 @@
 set -e
 
 JB_PREFIX=""
-if [ -f "/var/jb/Library/LaunchDaemons/com.local.chargecutoffd.plist" ]; then
+if [ -f "/var/jb/Library/LaunchDaemons/com.loganmai.loganpred.plist" ]; then
     JB_PREFIX="/var/jb"
 fi
 
-PLIST="${JB_PREFIX}/Library/LaunchDaemons/com.local.chargecutoffd.plist"
-DAEMON="${JB_PREFIX}/usr/libexec/chargecutoffd"
+PLIST="${JB_PREFIX}/Library/LaunchDaemons/com.loganmai.loganpred.plist"
+DAEMON="${JB_PREFIX}/usr/libexec/loganpred"
 
 if [ -f "$PLIST" ]; then
     launchctl bootout system "$PLIST" 2>/dev/null || launchctl unload "$PLIST" 2>/dev/null || true
 fi
 
-# Luon khoi phuc trang thai sac mac dinh trong IOKit truoc khi go cai dat
 if [ -x "$DAEMON" ]; then
     "$DAEMON" --restore >/dev/null 2>&1 || true
 fi

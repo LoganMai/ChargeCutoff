@@ -1,15 +1,41 @@
 #import <UIKit/UIKit.h>
 #import <notify.h>
-#import "CCCommon.h"
+#import "LPCommon.h"
+#import "LPPasteboardStore.h"
+#import "LPClipboardOverlayWindow.h"
 
-static CCChargeState gCurrentState = CCChargeStateIdleUnplugged;
+@interface SBApplication : NSObject
+@property (nonatomic, readonly) NSString *bundleIdentifier;
+@end
+
+@interface UIApplication (LPPrivate)
+- (SBApplication *)_accessibilityFrontMostApplication;
+@end
+
+@interface SBUIController : NSObject
+- (void)playConnectedToPowerSoundIfNecessary;
+@end
+
+@interface UIStatusBarWindow : UIWindow
+- (void)lp_handleStatusBarDoubleTap:(UITapGestureRecognizer *)gesture;
+@end
+
+static LPChargeState gCurrentState = LPChargeStateIdleUnplugged;
 static BOOL gIsInhibited = NO;
 static BOOL gMuteChimeWhilePaused = YES;
 static BOOL gShowBanner = YES;
 static NSTimeInterval gLastBannerTime = 0;
 
-// Cua so banner noi (khong phu thuoc libbulletin, tuong thich iOS 13-17)
-@interface CCBannerWindow : UIWindow
+// Clipboard prefs (respringless)
+static BOOL gClipEnabled = YES;
+static BOOL gClipSaveText = YES;
+static BOOL gClipSaveImages = YES;
+static BOOL gClipAutoPaste = YES;
+static BOOL gClipStatusBarDoubleTap = YES;
+static NSUInteger gClipMaxItems = 50;
+
+// Banner thong bao noi cho tinh nang ngat sac
+@interface LPBannerWindow : UIWindow
 @property (nonatomic, strong) UIView *pillView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *detailLabel;
@@ -19,14 +45,14 @@ static NSTimeInterval gLastBannerTime = 0;
 - (void)showWithTitle:(NSString *)title detail:(NSString *)detail allowOverride:(BOOL)allowOverride;
 @end
 
-@implementation CCBannerWindow
+@implementation LPBannerWindow
 
 + (instancetype)sharedBanner {
-    static CCBannerWindow *instance = nil;
+    static LPBannerWindow *instance = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         CGRect bounds = [UIScreen mainScreen].bounds;
-        instance = [[CCBannerWindow alloc] initWithFrame:CGRectMake(0, 0, bounds.size.width, 130)];
+        instance = [[LPBannerWindow alloc] initWithFrame:CGRectMake(0, 0, bounds.size.width, 130)];
     });
     return instance;
 }
@@ -46,7 +72,7 @@ static NSTimeInterval gLastBannerTime = 0;
         CGFloat x = (frame.size.width - width) / 2.0;
 
         self.pillView = [[UIView alloc] initWithFrame:CGRectMake(x, -90, width, 68)];
-        self.pillView.backgroundColor = [[UIColor colorWithWhite:0.10 alpha:0.92] colorWithAlphaComponent:0.94];
+        self.pillView.backgroundColor = [UIColor colorWithWhite:0.10 alpha:0.94];
         self.pillView.layer.cornerRadius = 18.0;
         self.pillView.layer.shadowColor = [UIColor blackColor].CGColor;
         self.pillView.layer.shadowOpacity = 0.28;
@@ -82,7 +108,6 @@ static NSTimeInterval gLastBannerTime = 0;
     return self;
 }
 
-// Chi nhan cham trong pham vi pillView, khong chan thao tac man hinh ben duoi
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *hit = [super hitTest:point withEvent:event];
     if (hit == self || hit == self.rootViewController.view) {
@@ -92,7 +117,7 @@ static NSTimeInterval gLastBannerTime = 0;
 }
 
 - (void)onOverrideTap {
-    notify_post(kCCNotifyOverrideOnce.UTF8String);
+    notify_post(kLPNotifyOverrideOnce.UTF8String);
     [self dismissBanner];
 }
 
@@ -107,21 +132,15 @@ static NSTimeInterval gLastBannerTime = 0;
         self.detailLabel.text = detail;
         self.overrideBtn.hidden = !allowOverride;
 
-        // Gan vao active UIWindowScene tren iOS 13+ neu co
-        if (@available(iOS 13.0, *)) {
-            for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
-                if ([scene isKindOfClass:[UIWindowScene class]] &&
-                    scene.activationState == UISceneActivationStateForegroundActive) {
-                    self.windowScene = (UIWindowScene *)scene;
-                    break;
-                }
+        for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+            if ([scene isKindOfClass:[UIWindowScene class]] &&
+                scene.activationState == UISceneActivationStateForegroundActive) {
+                self.windowScene = (UIWindowScene *)scene;
+                break;
             }
         }
 
-        CGFloat topInset = 44.0;
-        if (@available(iOS 11.0, *)) {
-            topInset = MAX(self.safeAreaInsets.top + 8.0, 44.0);
-        }
+        CGFloat topInset = MAX(self.safeAreaInsets.top + 8.0, 44.0);
 
         self.hidden = NO;
         [UIView animateWithDuration:0.35
@@ -158,19 +177,33 @@ static NSTimeInterval gLastBannerTime = 0;
 @end
 
 static void reloadPrefs(void) {
-    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:CC_ROOT_PATH_NS(kCCPrefsPath)];
-    if ([prefs isKindOfClass:[NSDictionary class]]) {
-        gMuteChimeWhilePaused = prefs[kCCPrefMuteChime] ? [prefs[kCCPrefMuteChime] boolValue] : YES;
-        gShowBanner = prefs[@"showBanner"] ? [prefs[@"showBanner"] boolValue] : YES;
-    }
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:kLPBundleID];
+    NSDictionary *filePrefs = [NSDictionary dictionaryWithContentsOfFile:kLPPrefsPath];
+
+    id (^getVal)(NSString *) = ^id(NSString *key) {
+        id v = [defaults objectForKey:key];
+        return v ?: filePrefs[key];
+    };
+
+    gMuteChimeWhilePaused   = getVal(kLPPrefMuteChime) ? [getVal(kLPPrefMuteChime) boolValue] : YES;
+    gShowBanner             = getVal(kLPPrefShowBanner) ? [getVal(kLPPrefShowBanner) boolValue] : YES;
+
+    gClipEnabled            = getVal(kLPPrefClipEnabled) ? [getVal(kLPPrefClipEnabled) boolValue] : YES;
+    gClipSaveText           = getVal(kLPPrefClipSaveText) ? [getVal(kLPPrefClipSaveText) boolValue] : YES;
+    gClipSaveImages         = getVal(kLPPrefClipSaveImages) ? [getVal(kLPPrefClipSaveImages) boolValue] : YES;
+    gClipAutoPaste          = getVal(kLPPrefClipAutoPaste) ? [getVal(kLPPrefClipAutoPaste) boolValue] : YES;
+    gClipStatusBarDoubleTap = getVal(kLPPrefClipStatusBarTap) ? [getVal(kLPPrefClipStatusBarTap) boolValue] : YES;
+    gClipMaxItems           = getVal(kLPPrefClipMaxItems) ? (NSUInteger)[getVal(kLPPrefClipMaxItems) integerValue] : 50;
+
+    [LPClipboardOverlayWindow sharedOverlay].autoPasteEnabled = gClipAutoPaste;
 }
 
 static void handleStatusChanged(void) {
-    NSDictionary *status = [NSDictionary dictionaryWithContentsOfFile:CC_ROOT_PATH_NS(kCCStatusPath)];
+    NSDictionary *status = [NSDictionary dictionaryWithContentsOfFile:kLPStatusPath];
     if (![status isKindOfClass:[NSDictionary class]]) return;
 
-    CCChargeState prevState = gCurrentState;
-    CCChargeState newState = (CCChargeState)[status[@"state"] integerValue];
+    LPChargeState prevState = gCurrentState;
+    LPChargeState newState = (LPChargeState)[status[@"state"] integerValue];
     gCurrentState = newState;
     gIsInhibited = [status[@"inhibited"] boolValue];
 
@@ -184,34 +217,65 @@ static void handleStatusChanged(void) {
     NSInteger pct = [status[@"effectivePct"] integerValue];
     double tempC = [status[@"temperatureC"] doubleValue];
 
-    if (newState == CCChargeStatePausedLimit) {
+    if (newState == LPChargeStatePausedLimit) {
         gLastBannerTime = now;
         NSString *detail = [NSString stringWithFormat:@"Pin %ld%% • %.1f°C • Đang giữ ngưỡng", (long)pct, tempC];
-        [[CCBannerWindow sharedBanner] showWithTitle:@"ChargeCutoff: Đã ngắt sạc"
+        [[LPBannerWindow sharedBanner] showWithTitle:@"LoganPre: Đã ngắt sạc"
                                               detail:detail
                                        allowOverride:YES];
-    } else if (newState == CCChargeStatePausedThermal) {
+    } else if (newState == LPChargeStatePausedThermal) {
         gLastBannerTime = now;
         NSString *detail = [NSString stringWithFormat:@"Pin %.1f°C (%ld%%) • Chờ nguội để sạc lại", tempC, (long)pct];
-        [[CCBannerWindow sharedBanner] showWithTitle:@"ChargeCutoff: Bảo vệ quá nhiệt"
+        [[LPBannerWindow sharedBanner] showWithTitle:@"LoganPre: Bảo vệ quá nhiệt"
                                               detail:detail
                                        allowOverride:NO];
     }
 }
 
-@interface SBUIController : NSObject
-- (void)playConnectedToPowerSoundIfNecessary;
-@end
+static void handlePasteboardChanged(void) {
+    if (!gClipEnabled) return;
+    NSString *bundleID = nil;
+    UIApplication *app = [UIApplication sharedApplication];
+    if ([app respondsToSelector:@selector(_accessibilityFrontMostApplication)]) {
+        SBApplication *front = [app _accessibilityFrontMostApplication];
+        if ([front respondsToSelector:@selector(bundleIdentifier)]) {
+            bundleID = front.bundleIdentifier;
+        }
+    }
+    [[LPPasteboardStore sharedStore] captureFromGeneralPasteboardWithMaxItems:gClipMaxItems
+                                                                     saveText:gClipSaveText
+                                                                   saveImages:gClipSaveImages
+                                                               sourceBundleID:bundleID];
+}
 
 %hook SBUIController
 
-// Ngan iOS phat am thanh cam sac / danh thuc man hinh lap di lap lai khi daemon dang giu nguong sac
 - (void)playConnectedToPowerSoundIfNecessary {
     if (gMuteChimeWhilePaused && gIsInhibited &&
-        (gCurrentState == CCChargeStatePausedLimit || gCurrentState == CCChargeStatePausedThermal)) {
+        (gCurrentState == LPChargeStatePausedLimit || gCurrentState == LPChargeStatePausedThermal)) {
         return;
     }
     %orig;
+}
+
+%end
+
+%hook UIStatusBarWindow
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = %orig;
+    if (self) {
+        UITapGestureRecognizer *doubleTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(lp_handleStatusBarDoubleTap:)];
+        doubleTap.numberOfTapsRequired = 2;
+        [self addGestureRecognizer:doubleTap];
+    }
+    return self;
+}
+
+%new
+- (void)lp_handleStatusBarDoubleTap:(UITapGestureRecognizer *)gesture {
+    if (!gClipEnabled || !gClipStatusBarDoubleTap) return;
+    [[LPClipboardOverlayWindow sharedOverlay] showOverlay];
 }
 
 %end
@@ -221,12 +285,44 @@ static void handleStatusChanged(void) {
     handleStatusChanged();
 
     int prefsToken = 0;
-    notify_register_dispatch(kCCNotifyPrefsChanged.UTF8String, &prefsToken, dispatch_get_main_queue(), ^(int token) {
+    notify_register_dispatch(kLPNotifyPrefsChanged.UTF8String, &prefsToken, dispatch_get_main_queue(), ^(int token) {
         reloadPrefs();
     });
 
     int statusToken = 0;
-    notify_register_dispatch(kCCNotifyStatusChanged.UTF8String, &statusToken, dispatch_get_main_queue(), ^(int token) {
+    notify_register_dispatch(kLPNotifyStatusChanged.UTF8String, &statusToken, dispatch_get_main_queue(), ^(int token) {
         handleStatusChanged();
+    });
+
+    int pbToken = 0;
+    notify_register_dispatch(kLPNotifyPasteboardChanged.UTF8String, &pbToken, dispatch_get_main_queue(), ^(int token) {
+        handlePasteboardChanged();
+    });
+
+    int showToken = 0;
+    notify_register_dispatch(kLPNotifyClipShow.UTF8String, &showToken, dispatch_get_main_queue(), ^(int token) {
+        if (gClipEnabled) {
+            [[LPClipboardOverlayWindow sharedOverlay] showOverlay];
+        }
+    });
+
+    int hideToken = 0;
+    notify_register_dispatch(kLPNotifyClipHide.UTF8String, &hideToken, dispatch_get_main_queue(), ^(int token) {
+        [[LPClipboardOverlayWindow sharedOverlay] hideOverlay];
+    });
+
+    int updatedToken = 0;
+    notify_register_dispatch(kLPNotifyClipHistoryUpdated.UTF8String, &updatedToken, dispatch_get_main_queue(), ^(int token) {
+        [[LPClipboardOverlayWindow sharedOverlay] reloadDataIfVisible];
+    });
+
+    int clearHistToken = 0;
+    notify_register_dispatch(kLPNotifyClipClearHistory.UTF8String, &clearHistToken, dispatch_get_main_queue(), ^(int token) {
+        [[LPPasteboardStore sharedStore] clearHistoryKeepingFavorites:YES];
+    });
+
+    int clearAllToken = 0;
+    notify_register_dispatch(kLPNotifyClipClearAll.UTF8String, &clearAllToken, dispatch_get_main_queue(), ^(int token) {
+        [[LPPasteboardStore sharedStore] clearHistoryKeepingFavorites:NO];
     });
 }

@@ -1,4 +1,4 @@
-name: Build ChargeCutoff (.deb)
+name: Build LoganPre (.deb)
 
 on:
   push:
@@ -18,7 +18,7 @@ on:
 
 jobs:
   build:
-    name: Build (${{ matrix.variant }})
+    name: Build LoganPre (${{ matrix.variant }})
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -49,7 +49,7 @@ jobs:
         run: |
           brew install ldid xz
 
-      - name: Cài đặt Theos và iOS SDK
+      - name: Cài đặt Theos và iOS SDK patched
         if: steps.check.outputs.should_run == 'true'
         run: |
           export THEOS="$HOME/theos"
@@ -83,7 +83,7 @@ jobs:
           perl -pi -e 's/\r\n/\n/g' control layout/DEBIAN/postinst layout/DEBIAN/prerm
           chmod 0755 layout/DEBIAN/postinst layout/DEBIAN/prerm
 
-      - name: Biên dịch gói .deb (${{ matrix.variant }})
+      - name: Biên dịch & kiểm tra gói .deb (${{ matrix.variant }})
         if: steps.check.outputs.should_run == 'true'
         run: |
           set -o pipefail
@@ -96,36 +96,40 @@ jobs:
           ls -lh packages/
           DEB_FILE=$(ls packages/*.deb | head -n 1)
           echo "=== Verifying package contents: $DEB_FILE ==="
-          mkdir -p /tmp/deb_check
+          rm -rf /tmp/deb_check && mkdir -p /tmp/deb_check
           (cd /tmp/deb_check && ar x "$GITHUB_WORKSPACE/$DEB_FILE")
           DATA_TAR=$(ls /tmp/deb_check/data.tar.*)
           CONTENTS=$(tar -tf "$DATA_TAR")
           echo "$CONTENTS"
           for required in \
-            "Library/PreferenceLoader/Preferences/ChargeCutoffPrefs.plist" \
-            "Library/PreferenceBundles/ChargeCutoffPrefs.bundle/ChargeCutoffPrefs" \
-            "Library/MobileSubstrate/DynamicLibraries/ChargeCutoffSB.dylib" \
-            "Library/LaunchDaemons/com.local.chargecutoffd.plist" \
-            "usr/libexec/chargecutoffd"; do
+            "Library/PreferenceLoader/Preferences/LoganPrePrefs.plist" \
+            "Library/PreferenceBundles/LoganPrePrefs.bundle/LoganPrePrefs" \
+            "Library/PreferenceBundles/LoganPrePrefs.bundle/icon.png" \
+            "Library/PreferenceBundles/LoganPrePrefs.bundle/Battery.plist" \
+            "Library/PreferenceBundles/LoganPrePrefs.bundle/Clipboard.plist" \
+            "Library/MobileSubstrate/DynamicLibraries/LoganPreSB.dylib" \
+            "Library/MobileSubstrate/DynamicLibraries/LoganPreHelper.dylib" \
+            "Library/LaunchDaemons/com.loganmai.loganpred.plist" \
+            "usr/libexec/loganpred"; do
             if ! echo "$CONTENTS" | grep -q "$required"; then
               echo "ERROR: Missing required file in .deb: $required"
               exit 1
             fi
           done
-          echo "All required files verified inside .deb!"
+          echo "All required files verified inside LoganPre .deb!"
 
       - name: Ghi tóm tắt lỗi (nếu thất bại)
         if: failure()
         run: |
           echo "### Build Log (${{ matrix.variant }})" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY" || true
+          tail -n 90 build.log >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Tải lên file .deb (Artifacts)
         if: steps.check.outputs.should_run == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ChargeCutoff-${{ matrix.variant }}-deb
+          name: LoganPre-${{ matrix.variant }}-deb
           path: packages/*.deb
           if-no-files-found: error

@@ -1,8 +1,8 @@
-#import "CCPowerController.h"
+#import "LPPowerController.h"
 #import <math.h>
 #import <string.h>
 
-@interface CCPowerController () {
+@interface LPPowerController () {
     io_service_t _service;
     IONotificationPortRef _notifyPort;
     io_object_t _interestNotification;
@@ -12,16 +12,16 @@
 - (void)_handleIOKitInterest;
 @end
 
-static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t messageType, void *messageArgument) {
+static void LPPowerInterestCallback(void *refcon, io_service_t service, uint32_t messageType, void *messageArgument) {
     @autoreleasepool {
-        CCPowerController *controller = (__bridge CCPowerController *)refcon;
+        LPPowerController *controller = (__bridge LPPowerController *)refcon;
         if (controller) {
             [controller _handleIOKitInterest];
         }
     }
 }
 
-@implementation CCPowerController
+@implementation LPPowerController
 
 - (instancetype)init {
     self = [super init];
@@ -43,9 +43,6 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
         return YES;
     }
 
-    // Thu tu uu tien matching:
-    // 1. IOPMPowerSource: lop co so chung cho ca AppleARMPMUCharger (<= iPhone XS) va AppleSmartBattery (>= iPhone 11)
-    // 2. Fallback truc tiep theo ten driver cu the
     const char *candidates[] = {
         "IOPMPowerSource",
         "AppleSmartBattery",
@@ -56,7 +53,6 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
         CFMutableDictionaryRef matching = IOServiceMatching(candidates[i]);
         if (!matching) continue;
 
-        // IOServiceGetMatchingService tieu thu reference cua matching dictionary
         io_service_t found = IOServiceGetMatchingService(kIOMasterPortDefault, matching);
         if (found != 0) {
             _service = found;
@@ -85,8 +81,8 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
     return [self connect];
 }
 
-- (CCBatteryTelemetry)readTelemetry {
-    CCBatteryTelemetry t;
+- (LPBatteryTelemetry)readTelemetry {
+    LPBatteryTelemetry t;
     memset(&t, 0, sizeof(t));
 
     if (![self ensureConnected]) {
@@ -96,7 +92,6 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
     CFMutableDictionaryRef cfProps = NULL;
     kern_return_t kr = IORegistryEntryCreateCFProperties(_service, &cfProps, kCFAllocatorDefault, 0);
     if (kr != KERN_SUCCESS || !cfProps) {
-        // Neu service bi huy/reset, thu ket noi lai o lan doc ke tiep
         [self disconnect];
         return t;
     }
@@ -115,13 +110,11 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
     t.designCapacity        = [props[@"DesignCapacity"] integerValue];
     t.nominalCapacity       = [props[@"NominalChargeCapacity"] integerValue];
 
-    // Nhiet do trong IOKit co don vi 0.01 do C (vi du 3450 = 34.50 C)
     NSNumber *rawTemp = props[@"Temperature"];
     if (rawTemp) {
         t.temperatureC = [rawTemp doubleValue] / 100.0;
     }
 
-    // Tinh RawCapacity % chinh xac theo cell pin (neu co)
     NSNumber *rawCur = props[@"AppleRawCurrentCapacity"] ?: props[@"RawCurrentCapacity"];
     NSNumber *rawMax = props[@"AppleRawMaxCapacity"] ?: props[@"NominalChargeCapacity"];
     if (rawCur && rawMax && [rawMax doubleValue] > 0.0) {
@@ -133,7 +126,6 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
         t.rawCapacity = t.currentCapacity;
     }
 
-    // Doc cong suat cu sac tu AdapterDetails
     NSDictionary *adapter = props[@"AdapterDetails"];
     if ([adapter isKindOfClass:[NSDictionary class]]) {
         t.adapterWatts = [adapter[@"Watts"] integerValue];
@@ -147,8 +139,6 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
         return KERN_FAILURE;
     }
 
-    // Co che chinh (duoc chung minh tren ChargeLimiter / iOS 12-17):
-    // PredictiveChargingInhibit = @NO la cong tac tong cho phep ghi de IsCharging tren IOPMPowerSource.
     NSDictionary *props = @{
         @"IsCharging": @(enabled),
         @"PredictiveChargingInhibit": @NO
@@ -159,13 +149,11 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
         return KERN_SUCCESS;
     }
 
-    // Fallback 1: ghi rieng key IsCharging
     kr = IORegistryEntrySetCFProperty(_service, CFSTR("IsCharging"), enabled ? kCFBooleanTrue : kCFBooleanFalse);
     if (kr == KERN_SUCCESS) {
         return KERN_SUCCESS;
     }
 
-    // Fallback 2: mot so ban PMIC/iOS dung key BatteryCharging
     return IORegistryEntrySetCFProperty(_service, CFSTR("BatteryCharging"), enabled ? kCFBooleanTrue : kCFBooleanFalse);
 }
 
@@ -174,8 +162,6 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
         return KERN_FAILURE;
     }
 
-    // Che do ngat nguon vao (Disable Inflow):
-    // Can than: khong phai moi PMIC deu ho tro tat ExternalConnected bang phan mem.
     NSDictionary *props = @{
         @"ExternalConnected": @(enabled),
         @"IsCharging": @(enabled),
@@ -184,7 +170,6 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
 
     kern_return_t kr = IORegistryEntrySetCFProperties(_service, (__bridge CFTypeRef)props);
     if (kr != KERN_SUCCESS) {
-        // Fallback sang ngat sac cell pin neu PMIC tu choi ngat inflow
         return [self setChargingEnabled:enabled];
     }
     return KERN_SUCCESS;
@@ -226,7 +211,7 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
         _notifyPort,
         _service,
         kIOGeneralInterest,
-        CCPowerInterestCallback,
+        LPPowerInterestCallback,
         (__bridge void *)self,
         &_interestNotification
     );
@@ -258,9 +243,8 @@ static void CCPowerInterestCallback(void *refcon, io_service_t service, uint32_t
 
 - (NSDictionary<NSString *, id> *)runDiagnostics {
     BOOL connected = [self ensureConnected];
-    CCBatteryTelemetry t = [self readTelemetry];
+    LPBatteryTelemetry t = [self readTelemetry];
 
-    // Thu ghi trang thai hien tai (khong lam thay doi hanh vi sac) de kiem tra quyen entitlements
     kern_return_t writeCheck = KERN_FAILURE;
     if (connected && t.valid) {
         writeCheck = [self setChargingEnabled:t.isCharging];

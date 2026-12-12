@@ -1,9 +1,11 @@
-Package: com.local.chargecutoff
-Name: ChargeCutoff
-Version: 1.0.1
+Package: com.loganmai.loganpre
+Name: LoganPre
+Version: 2.0.0
 Architecture: iphoneos-arm
-Description: Tweak ngat sac thong minh cho iOS (ho tro nguong % pin, bao ve qua nhiet, che do Bypass/Disable Inflow, sac day 1 lan).
-Maintainer: LocalDev
-Author: LocalDev
+Description: Bo tien ich iOS tich hop Ngat sac thong minh (IOKit) va Lich su Clipboard kieu Kayoko, chia danh muc chuc nang trong Cai dat.
+Maintainer: LoganMai
+Author: LoganMai
 Section: Tweaks
+Conflicts: com.local.chargecutoff
+Replaces: com.local.chargecutoff
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader (>= 2.2.3)

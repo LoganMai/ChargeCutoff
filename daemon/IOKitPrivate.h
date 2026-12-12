@@ -1,5 +1,5 @@
-#ifndef CC_IOKIT_PRIVATE_H
-#define CC_IOKIT_PRIVATE_H
+#ifndef LP_IOKIT_PRIVATE_H
+#define LP_IOKIT_PRIVATE_H
 
 #import <CoreFoundation/CoreFoundation.h>
 #import <mach/mach.h>
@@ -71,4 +71,4 @@ extern kern_return_t IOServiceAddInterestNotification(
 }
 #endif
 
-#endif // CC_IOKIT_PRIVATE_H
+#endif // LP_IOKIT_PRIVATE_H

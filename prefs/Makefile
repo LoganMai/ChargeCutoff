@@ -1,11 +1,11 @@
 include $(THEOS)/makefiles/common.mk
 
-BUNDLE_NAME := ChargeCutoffPrefs
+BUNDLE_NAME := LoganPrePrefs
 
-ChargeCutoffPrefs_FILES := CCRootListController.m
-ChargeCutoffPrefs_FRAMEWORKS := UIKit Foundation
-ChargeCutoffPrefs_PRIVATE_FRAMEWORKS := Preferences
-ChargeCutoffPrefs_INSTALL_PATH := /Library/PreferenceBundles
-ChargeCutoffPrefs_CFLAGS := -fobjc-arc -I../common
+LoganPrePrefs_FILES := LPBaseListController.m LPRootListController.m LPBatteryListController.m LPClipboardListController.m LPClipboardHistoryController.m LPPasteboardStoreBridge.m
+LoganPrePrefs_FRAMEWORKS := UIKit Foundation QuartzCore
+LoganPrePrefs_PRIVATE_FRAMEWORKS := Preferences
+LoganPrePrefs_INSTALL_PATH := /Library/PreferenceBundles
+LoganPrePrefs_CFLAGS := -fobjc-arc -I../common
 
 include $(THEOS_MAKE_PATH)/bundle.mk

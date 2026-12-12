@@ -2,11 +2,11 @@
 set -e
 
 JB_PREFIX=""
-if [ -f "/var/jb/Library/LaunchDaemons/com.local.chargecutoffd.plist" ]; then
+if [ -f "/var/jb/Library/LaunchDaemons/com.loganmai.loganpred.plist" ]; then
     JB_PREFIX="/var/jb"
 fi
 
-PLIST="${JB_PREFIX}/Library/LaunchDaemons/com.local.chargecutoffd.plist"
+PLIST="${JB_PREFIX}/Library/LaunchDaemons/com.loganmai.loganpred.plist"
 
 if [ -f "$PLIST" ]; then
     chown root:wheel "$PLIST" || true

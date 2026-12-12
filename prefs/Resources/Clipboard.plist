@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<!-- Bat/tat & Kich hoat -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Kích hoạt (kiểu Kayoko)</string>
+			<key>footerText</key>
+			<string>Chọn Nút Mic để bấm biểu tượng micro trên bàn phím mở nhanh bảng lịch sử Clipboard, hoặc chọn Thanh gợi ý để hiện 3 nút Lịch sử / Sao chép / Dán khi bấm phím 123.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.loganmai.loganpre</string>
+			<key>key</key>
+			<string>clipEnabled</string>
+			<key>label</key>
+			<string>Bật lịch sử Clipboard</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.loganmai.loganpre</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>clipActivationMode</string>
+			<key>label</key>
+			<string>Cách mở trên bàn phím</string>
+			<key>validTitles</key>
+			<array>
+				<string>Nút Mic (Đọc chính tả)</string>
+				<string>Thanh gợi ý (nhấn phím 123)</string>
+				<string>Tắt nút trên bàn phím</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.loganmai.loganpre</string>
+			<key>key</key>
+			<string>clipStatusBarDoubleTap</string>
+			<key>label</key>
+			<string>Chạm 2 lần thanh trạng thái để mở</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.loganmai.loganpre</string>
+			<key>key</key>
+			<string>clipAutoPaste</string>
+			<key>label</key>
+			<string>Tự động dán sau khi chọn mục</string>
+		</dict>
+
+		<!-- Luu tru -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Nội dung &amp; Giới hạn lưu trữ</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.loganmai.loganpre</string>
+			<key>key</key>
+			<string>clipSaveText</string>
+			<key>label</key>
+			<string>Lưu văn bản</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.loganmai.loganpre</string>
+			<key>key</key>
+			<string>clipSaveImages</string>
+			<key>label</key>
+			<string>Lưu hình ảnh</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Số mục lịch sử tối đa</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>50</integer>
+			<key>defaults</key>
+			<string>com.loganmai.loganpre</string>
+			<key>key</key>
+			<string>clipMaxItems</string>
+			<key>min</key>
+			<real>10</real>
+			<key>max</key>
+			<real>200</real>
+			<key>showValue</key>
+			<true/>
+			<key>isSegmented</key>
+			<true/>
+			<key>segmentCount</key>
+			<integer>19</integer>
+		</dict>
+
+		<!-- Hanh dong -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Thao tác nhanh</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>openOverlayPreview</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Mở thử bảng Clipboard ngay</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>clearHistoryOnly</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xóa lịch sử (giữ lại mục đã ghim ★)</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>clearEverything</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xóa toàn bộ dữ liệu Clipboard</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Lịch sử Clipboard</string>
+</dict>
+</plist>

@@ -1,9 +1,9 @@
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME := ChargeCutoffSB
+TWEAK_NAME := LoganPreSB
 
-ChargeCutoffSB_FILES := Tweak.x
-ChargeCutoffSB_CFLAGS := -fobjc-arc -I../common
-ChargeCutoffSB_FRAMEWORKS := UIKit Foundation QuartzCore
+LoganPreSB_FILES := Tweak.x LPClipboardOverlayWindow.m LPPasteboardStoreBridge.m
+LoganPreSB_CFLAGS := -fobjc-arc -I../common
+LoganPreSB_FRAMEWORKS := UIKit Foundation QuartzCore
 
 include $(THEOS_MAKE_PATH)/tweak.mk
