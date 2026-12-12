@@ -70,7 +70,11 @@ jobs:
           )
           echo "Downloading SDK: $SDK_URL"
           curl -fsSL "$SDK_URL" | tar -xJ -C "$THEOS/sdks"
+          SDK_DIR=$(ls -d "$THEOS/sdks"/iPhoneOS*.sdk | head -n 1)
+          SDK_VER=$(basename "$SDK_DIR" | sed -E 's/^iPhoneOS([0-9.]+)\.sdk$/\1/')
+          echo "Using patched Theos SDK: $SDK_DIR (version $SDK_VER)"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "THEOS_SDK_VER=$SDK_VER" >> "$GITHUB_ENV"
           echo "$THEOS/bin" >> "$GITHUB_PATH"
 
       - name: Chuẩn hóa định dạng dòng & quyền script DEBIAN
@@ -85,9 +89,9 @@ jobs:
           set -o pipefail
           make clean
           if [ -n "${{ matrix.scheme }}" ]; then
-            make package FINALPACKAGE=1 messages=yes THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} 2>&1 | tee build.log
+            make package FINALPACKAGE=1 messages=yes TARGET="iphone:clang:${THEOS_SDK_VER}:14.0" THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} 2>&1 | tee build.log
           else
-            make package FINALPACKAGE=1 messages=yes 2>&1 | tee build.log
+            make package FINALPACKAGE=1 messages=yes TARGET="iphone:clang:${THEOS_SDK_VER}:14.0" 2>&1 | tee build.log
           fi
           ls -lh packages/
 
