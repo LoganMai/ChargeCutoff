@@ -1,56 +1,25 @@
-name: Build LoganPre (.deb)
+name: Build LoganPre Rootless (.deb)
 
 on:
   push:
     branches: [ "main", "master" ]
     tags: [ "v*" ]
   workflow_dispatch:
-    inputs:
-      scheme:
-        description: "Loại gói cần biên dịch"
-        required: true
-        default: "both"
-        type: choice
-        options:
-          - both
-          - rootless
-          - rootful
 
 jobs:
-  build:
-    name: Build LoganPre (${{ matrix.variant }})
+  build-rootless:
+    name: Build LoganPre (Rootless Dopamine)
     runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: rootless
-            scheme: rootless
-          - variant: rootful
-            scheme: ""
 
     steps:
-      - name: Kiểm tra tùy chọn build
-        id: check
-        run: |
-          SELECTED="${{ github.event.inputs.scheme || 'both' }}"
-          if [ "$SELECTED" = "both" ] || [ "$SELECTED" = "${{ matrix.variant }}" ]; then
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "should_run=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Checkout mã nguồn
-        if: steps.check.outputs.should_run == 'true'
         uses: actions/checkout@v4
 
       - name: Cài công cụ cần thiết (ldid, xz)
-        if: steps.check.outputs.should_run == 'true'
         run: |
           brew install ldid xz
 
       - name: Cài đặt Theos và iOS SDK patched
-        if: steps.check.outputs.should_run == 'true'
         run: |
           export THEOS="$HOME/theos"
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
@@ -78,21 +47,15 @@ jobs:
           echo "$THEOS/bin" >> "$GITHUB_PATH"
 
       - name: Chuẩn hóa định dạng dòng & quyền script DEBIAN
-        if: steps.check.outputs.should_run == 'true'
         run: |
           perl -pi -e 's/\r\n/\n/g' control layout/DEBIAN/postinst layout/DEBIAN/prerm
           chmod 0755 layout/DEBIAN/postinst layout/DEBIAN/prerm
 
-      - name: Biên dịch & kiểm tra gói .deb (${{ matrix.variant }})
-        if: steps.check.outputs.should_run == 'true'
+      - name: Biên dịch & kiểm tra gói .deb (Rootless)
         run: |
           set -o pipefail
           make clean
-          if [ -n "${{ matrix.scheme }}" ]; then
-            make package FINALPACKAGE=1 messages=yes TARGET="iphone:clang:${THEOS_SDK_VER}:14.0" THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} 2>&1 | tee build.log
-          else
-            make package FINALPACKAGE=1 messages=yes TARGET="iphone:clang:${THEOS_SDK_VER}:14.0" 2>&1 | tee build.log
-          fi
+          make package FINALPACKAGE=1 messages=yes TARGET="iphone:clang:${THEOS_SDK_VER}:14.0" THEOS_PACKAGE_SCHEME=rootless 2>&1 | tee build.log
           ls -lh packages/
           DEB_FILE=$(ls packages/*.deb | head -n 1)
           echo "=== Verifying package contents: $DEB_FILE ==="
@@ -116,20 +79,19 @@ jobs:
               exit 1
             fi
           done
-          echo "All required files verified inside LoganPre .deb!"
+          echo "All required files verified inside LoganPre Rootless .deb!"
 
       - name: Ghi tóm tắt lỗi (nếu thất bại)
         if: failure()
         run: |
-          echo "### Build Log (${{ matrix.variant }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Build Log (rootless)" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           tail -n 90 build.log >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Tải lên file .deb (Artifacts)
-        if: steps.check.outputs.should_run == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: LoganPre-${{ matrix.variant }}-deb
+          name: LoganPre-rootless-deb
           path: packages/*.deb
           if-no-files-found: error

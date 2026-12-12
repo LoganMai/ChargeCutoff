@@ -1,8 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "LPCommon.h"
 
-NS_ASSUME_NONNULL_BEGIN
-
 @interface LPClipItem : NSObject
 @property (nonatomic, copy) NSString *itemId;
 @property (nonatomic, copy) NSString *content;
@@ -12,7 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL isImage;
 
 - (NSDictionary<NSString *, id> *)toDictionary;
-+ (nullable instancetype)fromDictionary:(NSDictionary *)dict;
++ (instancetype)fromDictionary:(NSDictionary *)dict;
 @end
 
 @interface LPPasteboardStore : NSObject
@@ -26,17 +24,15 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)captureFromGeneralPasteboardWithMaxItems:(NSUInteger)maxItems
                                         saveText:(BOOL)saveText
                                       saveImages:(BOOL)saveImages
-                                  sourceBundleID:(nullable NSString *)bundleID;
+                                  sourceBundleID:(NSString *)bundleID;
 
 - (void)applyItemToPasteboard:(LPClipItem *)item autoPaste:(BOOL)autoPaste;
 - (void)toggleFavorite:(LPClipItem *)item;
 - (void)deleteItem:(LPClipItem *)item fromFavorites:(BOOL)fromFavorites;
 - (void)clearHistoryKeepingFavorites:(BOOL)keepFavorites;
 
-- (nullable UIImage *)imageForItem:(LPClipItem *)item;
+- (UIImage *)imageForItem:(LPClipItem *)item;
 - (NSString *)displayAppNameForBundleID:(NSString *)bundleID;
 - (NSString *)relativeTimeForTimestamp:(NSTimeInterval)timestamp;
 
 @end
-
-NS_ASSUME_NONNULL_END

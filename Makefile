@@ -1,10 +1,9 @@
 export TARGET ?= iphone:clang:16.5:14.0
 export ARCHS := arm64 arm64e
+export THEOS_PACKAGE_SCHEME := rootless
 
-# Rootless (Dopamine / palera1n rootless):
+# Build Rootless (Dopamine / palera1n rootless):
 #   make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-# Rootful (unc0ver / Taurine / checkra1n / palera1n rootful):
-#   make package FINALPACKAGE=1
 
 include $(THEOS)/makefiles/common.mk
 

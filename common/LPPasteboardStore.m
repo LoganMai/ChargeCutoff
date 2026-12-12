@@ -18,7 +18,7 @@
     };
 }
 
-+ (nullable instancetype)fromDictionary:(NSDictionary *)dict {
++ (instancetype)fromDictionary:(NSDictionary *)dict {
     if (![dict isKindOfClass:[NSDictionary class]]) return nil;
     LPClipItem *item = [LPClipItem new];
     item.itemId           = [dict[@"id"] isKindOfClass:[NSString class]] ? dict[@"id"] : [[NSUUID UUID] UUIDString];
@@ -172,7 +172,7 @@
 - (void)captureFromGeneralPasteboardWithMaxItems:(NSUInteger)maxItems
                                         saveText:(BOOL)saveText
                                       saveImages:(BOOL)saveImages
-                                  sourceBundleID:(nullable NSString *)bundleID {
+                                  sourceBundleID:(NSString *)bundleID {
     UIPasteboard *pb = [UIPasteboard generalPasteboard];
     NSInteger currentCount = pb.changeCount;
     if (currentCount == _lastChangeCount) {
@@ -362,7 +362,7 @@
     notify_post(kLPNotifyClipHistoryUpdated.UTF8String);
 }
 
-- (nullable UIImage *)imageForItem:(LPClipItem *)item {
+- (UIImage *)imageForItem:(LPClipItem *)item {
     if (!item.isImage) return nil;
     NSString *fullPath = [kLPClipImagesDir stringByAppendingPathComponent:item.imageName];
     return [UIImage imageWithContentsOfFile:fullPath];

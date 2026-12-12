@@ -6,6 +6,6 @@ LoganPrePrefs_FILES := LPBaseListController.m LPRootListController.m LPBatteryLi
 LoganPrePrefs_FRAMEWORKS := UIKit Foundation QuartzCore
 LoganPrePrefs_PRIVATE_FRAMEWORKS := Preferences
 LoganPrePrefs_INSTALL_PATH := /Library/PreferenceBundles
-LoganPrePrefs_CFLAGS := -fobjc-arc -I../common
+LoganPrePrefs_CFLAGS := -fobjc-arc -Wno-nullability-completeness -I../common
 
 include $(THEOS_MAKE_PATH)/bundle.mk
