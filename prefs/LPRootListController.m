@@ -77,7 +77,7 @@ extern char **environ;
 
     UILabel *sub = [[UILabel alloc] initWithFrame:CGRectMake(16.0, 100.0, width - 32.0, 18.0)];
     sub.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    sub.text = @"Ngắt sạc thông minh & Lịch sử Clipboard • v2.0.0";
+    sub.text = @"Ngắt sạc thông minh & Lịch sử Clipboard • v2.0.1";
     sub.textAlignment = NSTextAlignmentCenter;
     sub.font = [UIFont systemFontOfSize:12.5];
     sub.textColor = [UIColor secondaryLabelColor];

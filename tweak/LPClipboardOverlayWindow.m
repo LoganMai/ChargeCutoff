@@ -15,15 +15,20 @@ static const CGFloat kLPSheetHeight = 370.0;
 @property (nonatomic, assign) BOOL isShowing;
 @end
 
+static LPClipboardOverlayWindow *gSharedOverlayInstance = nil;
+
 @implementation LPClipboardOverlayWindow
 
 + (instancetype)sharedOverlay {
-    static LPClipboardOverlayWindow *instance = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        instance = [[LPClipboardOverlayWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+        gSharedOverlayInstance = [[LPClipboardOverlayWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
     });
-    return instance;
+    return gSharedOverlayInstance;
+}
+
++ (instancetype)existingOverlay {
+    return gSharedOverlayInstance;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {

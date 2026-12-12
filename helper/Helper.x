@@ -98,16 +98,6 @@ static void copySelectedTextFromKeyboard(void) {
     return %orig;
 }
 
-- (void)applicationDidBecomeActive:(BOOL)didBecomeActive {
-    %orig;
-    gAppInForeground = YES;
-}
-
-- (void)applicationWillResignActive:(BOOL)willResignActive {
-    %orig;
-    gAppInForeground = NO;
-}
-
 %end
 
 %hook UIKeyboardLayoutStar
@@ -251,6 +241,19 @@ static BOOL shouldLoadInCurrentProcess(void) {
 
     reloadHelperPrefs();
     %init(LPKeyboardHooks);
+
+    [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification
+                                                      object:nil
+                                                       queue:[NSOperationQueue mainQueue]
+                                                  usingBlock:^(NSNotification *note) {
+        gAppInForeground = YES;
+    }];
+    [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationWillResignActiveNotification
+                                                      object:nil
+                                                       queue:[NSOperationQueue mainQueue]
+                                                  usingBlock:^(NSNotification *note) {
+        gAppInForeground = NO;
+    }];
 
     int prefsToken = 0;
     notify_register_dispatch(kLPNotifyPrefsChanged.UTF8String, &prefsToken, dispatch_get_main_queue(), ^(int token) {

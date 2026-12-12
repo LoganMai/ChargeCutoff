@@ -43,8 +43,6 @@
 - (UIKBInputDelegateManager *)inputDelegateManager;
 - (id)inputDelegate;
 - (BOOL)shouldShowDictationKey;
-- (void)applicationDidBecomeActive:(BOOL)didBecomeActive;
-- (void)applicationWillResignActive:(BOOL)willResignActive;
 @end
 
 @interface UISystemKeyboardDockController : UIViewController

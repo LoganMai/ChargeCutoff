@@ -24,6 +24,7 @@ static LPChargeState gCurrentState = LPChargeStateIdleUnplugged;
 static BOOL gIsInhibited = NO;
 static BOOL gMuteChimeWhilePaused = YES;
 static BOOL gShowBanner = YES;
+static BOOL gSpringBoardReady = NO;
 static NSTimeInterval gLastBannerTime = 0;
 
 // Clipboard prefs (respringless)
@@ -195,10 +196,14 @@ static void reloadPrefs(void) {
     gClipStatusBarDoubleTap = getVal(kLPPrefClipStatusBarTap) ? [getVal(kLPPrefClipStatusBarTap) boolValue] : YES;
     gClipMaxItems           = getVal(kLPPrefClipMaxItems) ? (NSUInteger)[getVal(kLPPrefClipMaxItems) integerValue] : 50;
 
-    [LPClipboardOverlayWindow sharedOverlay].autoPasteEnabled = gClipAutoPaste;
+    // Chi cap nhat neu overlay da duoc tao (tuyet doi khong tao UIWindow luc khoi dong SpringBoard)
+    LPClipboardOverlayWindow *existing = [LPClipboardOverlayWindow existingOverlay];
+    if (existing) {
+        existing.autoPasteEnabled = gClipAutoPaste;
+    }
 }
 
-static void handleStatusChanged(void) {
+static void handleStatusChanged(BOOL allowBanner) {
     NSDictionary *status = [NSDictionary dictionaryWithContentsOfFile:kLPStatusPath];
     if (![status isKindOfClass:[NSDictionary class]]) return;
 
@@ -207,7 +212,7 @@ static void handleStatusChanged(void) {
     gCurrentState = newState;
     gIsInhibited = [status[@"inhibited"] boolValue];
 
-    if (!gShowBanner) return;
+    if (!allowBanner || !gSpringBoardReady || !gShowBanner) return;
 
     NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
     if (newState == prevState || (now - gLastBannerTime) < 3.0) {
@@ -233,7 +238,7 @@ static void handleStatusChanged(void) {
 }
 
 static void handlePasteboardChanged(void) {
-    if (!gClipEnabled) return;
+    if (!gSpringBoardReady || !gClipEnabled) return;
     NSString *bundleID = nil;
     UIApplication *app = [UIApplication sharedApplication];
     if ([app respondsToSelector:@selector(_accessibilityFrontMostApplication)]) {
@@ -267,6 +272,8 @@ static void handlePasteboardChanged(void) {
     if (self) {
         UITapGestureRecognizer *doubleTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(lp_handleStatusBarDoubleTap:)];
         doubleTap.numberOfTapsRequired = 2;
+        doubleTap.cancelsTouchesInView = NO;
+        doubleTap.delaysTouchesBegan = NO;
         [self addGestureRecognizer:doubleTap];
     }
     return self;
@@ -274,15 +281,25 @@ static void handlePasteboardChanged(void) {
 
 %new
 - (void)lp_handleStatusBarDoubleTap:(UITapGestureRecognizer *)gesture {
-    if (!gClipEnabled || !gClipStatusBarDoubleTap) return;
-    [[LPClipboardOverlayWindow sharedOverlay] showOverlay];
+    if (!gSpringBoardReady || !gClipEnabled || !gClipStatusBarDoubleTap) return;
+    LPClipboardOverlayWindow *overlay = [LPClipboardOverlayWindow sharedOverlay];
+    overlay.autoPasteEnabled = gClipAutoPaste;
+    [overlay showOverlay];
 }
 
 %end
 
 %ctor {
     reloadPrefs();
-    handleStatusChanged();
+    handleStatusChanged(NO);
+
+    [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidFinishLaunchingNotification
+                                                      object:nil
+                                                       queue:[NSOperationQueue mainQueue]
+                                                  usingBlock:^(NSNotification *note) {
+        gSpringBoardReady = YES;
+        reloadPrefs();
+    }];
 
     int prefsToken = 0;
     notify_register_dispatch(kLPNotifyPrefsChanged.UTF8String, &prefsToken, dispatch_get_main_queue(), ^(int token) {
@@ -291,7 +308,7 @@ static void handlePasteboardChanged(void) {
 
     int statusToken = 0;
     notify_register_dispatch(kLPNotifyStatusChanged.UTF8String, &statusToken, dispatch_get_main_queue(), ^(int token) {
-        handleStatusChanged();
+        handleStatusChanged(YES);
     });
 
     int pbToken = 0;
@@ -301,28 +318,34 @@ static void handlePasteboardChanged(void) {
 
     int showToken = 0;
     notify_register_dispatch(kLPNotifyClipShow.UTF8String, &showToken, dispatch_get_main_queue(), ^(int token) {
-        if (gClipEnabled) {
-            [[LPClipboardOverlayWindow sharedOverlay] showOverlay];
+        if (gSpringBoardReady && gClipEnabled) {
+            LPClipboardOverlayWindow *overlay = [LPClipboardOverlayWindow sharedOverlay];
+            overlay.autoPasteEnabled = gClipAutoPaste;
+            [overlay showOverlay];
         }
     });
 
     int hideToken = 0;
     notify_register_dispatch(kLPNotifyClipHide.UTF8String, &hideToken, dispatch_get_main_queue(), ^(int token) {
-        [[LPClipboardOverlayWindow sharedOverlay] hideOverlay];
+        [[LPClipboardOverlayWindow existingOverlay] hideOverlay];
     });
 
     int updatedToken = 0;
     notify_register_dispatch(kLPNotifyClipHistoryUpdated.UTF8String, &updatedToken, dispatch_get_main_queue(), ^(int token) {
-        [[LPClipboardOverlayWindow sharedOverlay] reloadDataIfVisible];
+        [[LPClipboardOverlayWindow existingOverlay] reloadDataIfVisible];
     });
 
     int clearHistToken = 0;
     notify_register_dispatch(kLPNotifyClipClearHistory.UTF8String, &clearHistToken, dispatch_get_main_queue(), ^(int token) {
-        [[LPPasteboardStore sharedStore] clearHistoryKeepingFavorites:YES];
+        if (gSpringBoardReady) {
+            [[LPPasteboardStore sharedStore] clearHistoryKeepingFavorites:YES];
+        }
     });
 
     int clearAllToken = 0;
     notify_register_dispatch(kLPNotifyClipClearAll.UTF8String, &clearAllToken, dispatch_get_main_queue(), ^(int token) {
-        [[LPPasteboardStore sharedStore] clearHistoryKeepingFavorites:NO];
+        if (gSpringBoardReady) {
+            [[LPPasteboardStore sharedStore] clearHistoryKeepingFavorites:NO];
+        }
     });
 }
