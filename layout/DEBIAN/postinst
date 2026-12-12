@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+JB_PREFIX=""
+if [ -f "/var/jb/Library/LaunchDaemons/com.local.chargecutoffd.plist" ]; then
+    JB_PREFIX="/var/jb"
+fi
+
+PLIST="${JB_PREFIX}/Library/LaunchDaemons/com.local.chargecutoffd.plist"
+
+if [ -f "$PLIST" ]; then
+    chown root:wheel "$PLIST" || true
+    chmod 0644 "$PLIST" || true
+    launchctl bootout system "$PLIST" 2>/dev/null || launchctl unload "$PLIST" 2>/dev/null || true
+    launchctl bootstrap system "$PLIST" 2>/dev/null || launchctl load -w "$PLIST" 2>/dev/null || true
+fi
+
+exit 0

@@ -1,0 +1,99 @@
+name: Build ChargeCutoff (.deb)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      scheme:
+        description: "Loại gói cần biên dịch"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - rootless
+          - rootful
+
+jobs:
+  build:
+    name: Build (${{ matrix.variant }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: rootless
+            scheme: rootless
+          - variant: rootful
+            scheme: ""
+
+    steps:
+      - name: Kiểm tra tùy chọn build
+        id: check
+        run: |
+          SELECTED="${{ github.event.inputs.scheme || 'both' }}"
+          if [ "$SELECTED" = "both" ] || [ "$SELECTED" = "${{ matrix.variant }}" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout mã nguồn
+        if: steps.check.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Cài công cụ cần thiết (ldid, xz)
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          brew install ldid xz
+
+      - name: Cài đặt Theos và iOS SDK
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          export THEOS="$HOME/theos"
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/sdks"
+          SDK_URL=$(python3 - <<'PY'
+          import json, urllib.request
+          url = "https://api.github.com/repos/theos/sdks/releases/latest"
+          try:
+              with urllib.request.urlopen(url, timeout=20) as r:
+                  data = json.load(r)
+              assets = [a["browser_download_url"] for a in data.get("assets", []) if "iPhoneOS" in a["name"] and a["name"].endswith(".sdk.tar.xz")]
+              preferred = [u for u in assets if "iPhoneOS16.5" in u] or [u for u in assets if "iPhoneOS15." in u] or assets
+              print(preferred[-1] if preferred else "https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz")
+          except Exception:
+              print("https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz")
+          PY
+          )
+          echo "Downloading SDK: $SDK_URL"
+          curl -fsSL "$SDK_URL" | tar -xJ -C "$THEOS/sdks"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+
+      - name: Chuẩn hóa định dạng dòng & quyền script DEBIAN
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          perl -pi -e 's/\r\n/\n/g' control layout/DEBIAN/postinst layout/DEBIAN/prerm
+          chmod 0755 layout/DEBIAN/postinst layout/DEBIAN/prerm
+
+      - name: Biên dịch gói .deb (${{ matrix.variant }})
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          make clean
+          if [ -n "${{ matrix.scheme }}" ]; then
+            make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          else
+            make package FINALPACKAGE=1
+          fi
+          ls -lh packages/
+
+      - name: Tải lên file .deb (Artifacts)
+        if: steps.check.outputs.should_run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChargeCutoff-${{ matrix.variant }}-deb
+          path: packages/*.deb
+          if-no-files-found: error

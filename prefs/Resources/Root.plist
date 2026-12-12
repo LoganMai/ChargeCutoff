@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<!-- Nhom 1: Trang thai truc tiep -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Trạng thái pin thời gian thực</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>id</key>
+			<string>LIVE_STATE_CELL</string>
+			<key>label</key>
+			<string>Đang tải trạng thái...</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>id</key>
+			<string>LIVE_METRICS_CELL</string>
+			<key>label</key>
+			<string>-- °C • -- mA • -- V • -- W</string>
+		</dict>
+
+		<!-- Nhom 2: Nguong sac -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Giới hạn sạc (Hysteresis)</string>
+			<key>footerText</key>
+			<string>Khi pin đạt Ngưỡng ngắt sạc, hệ thống sẽ dừng nạp pin. Chỉ khi pin giảm xuống dưới Ngưỡng sạc lại mới nạp tiếp để tránh đóng/ngắt liên tục gây chai pin.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Bật ChargeCutoff</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Ngưỡng ngắt sạc (Max %)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>80</integer>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>maxCharge</string>
+			<key>min</key>
+			<real>40</real>
+			<key>max</key>
+			<real>98</real>
+			<key>showValue</key>
+			<true/>
+			<key>isSegmented</key>
+			<true/>
+			<key>segmentCount</key>
+			<integer>58</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Ngưỡng sạc lại (Min %)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>75</integer>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>minCharge</string>
+			<key>min</key>
+			<real>20</real>
+			<key>max</key>
+			<real>93</real>
+			<key>showValue</key>
+			<true/>
+			<key>isSegmented</key>
+			<true/>
+			<key>segmentCount</key>
+			<integer>73</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>useRawCapacity</string>
+			<key>label</key>
+			<string>Dùng % phần cứng (Raw Capacity)</string>
+		</dict>
+
+		<!-- Nhom 3: Che do ngat sac -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Cơ chế ngắt sạc IOKit</string>
+			<key>footerText</key>
+			<string>Bypass (khuyên dùng): ngắt dòng nạp vào pin nhưng vẫn cấp nguồn trực tiếp từ củ sạc cho bo mạch. Disable Inflow: ngắt hoàn toàn nguồn vào (tùy dòng máy hỗ trợ).</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>cutoffMode</string>
+			<key>label</key>
+			<string>Chế độ ngắt</string>
+			<key>validTitles</key>
+			<array>
+				<string>Bypass (Dùng nguồn trực tiếp)</string>
+				<string>Disable Inflow (Ngắt nguồn vào)</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+		</dict>
+
+		<!-- Nhom 4: Bao ve nhiet do -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Bảo vệ quá nhiệt</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>thermalProtect</string>
+			<key>label</key>
+			<string>Tự ngắt sạc khi pin nóng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Ngưỡng ngắt nóng (°C)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>39</real>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>tempCutoffC</string>
+			<key>min</key>
+			<real>33</real>
+			<key>max</key>
+			<real>46</real>
+			<key>showValue</key>
+			<true/>
+			<key>isSegmented</key>
+			<true/>
+			<key>segmentCount</key>
+			<integer>13</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Ngưỡng sạc lại khi nguội (°C)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>35</real>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>tempResumeC</string>
+			<key>min</key>
+			<real>28</real>
+			<key>max</key>
+			<real>42</real>
+			<key>showValue</key>
+			<true/>
+			<key>isSegmented</key>
+			<true/>
+			<key>segmentCount</key>
+			<integer>14</integer>
+		</dict>
+
+		<!-- Nhom 5: Trai nghiem & Hanh dong -->
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Thông báo &amp; Tiện ích</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>muteChimeWhilePaused</string>
+			<key>label</key>
+			<string>Tắt âm báo cắm sạc lặp khi giữ ngưỡng</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.local.chargecutoff</string>
+			<key>key</key>
+			<string>showBanner</string>
+			<key>label</key>
+			<string>Hiện banner khi ngắt sạc</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>triggerOverrideOnce</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Sạc đầy 100% cho lần này</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>triggerForceRestore</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Khôi phục sạc mặc định ngay</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>showDiagnostics</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Chẩn đoán tương thích IOKit</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>ChargeCutoff</string>
+</dict>
+</plist>
