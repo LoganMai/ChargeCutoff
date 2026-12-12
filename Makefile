@@ -13,9 +13,8 @@ SUBPROJECTS += daemon tweak prefs
 include $(THEOS_MAKE_PATH)/aggregate.mk
 
 after-stage::
-	$(ECHO_NOTHING)mkdir -p "$(THEOS_STAGING_DIR)$(THEOS_PACKAGE_INSTALL_PREFIX)/Library/LaunchDaemons"$(ECHO_END)
+	$(ECHO_NOTHING)mkdir -p "$(THEOS_STAGING_DIR)/Library/LaunchDaemons"$(ECHO_END)
 	$(ECHO_NOTHING)sed 's|@PREFIX@|$(THEOS_PACKAGE_INSTALL_PREFIX)|g' \
 		layout/Library/LaunchDaemons/com.local.chargecutoffd.plist \
-		> "$(THEOS_STAGING_DIR)$(THEOS_PACKAGE_INSTALL_PREFIX)/Library/LaunchDaemons/com.local.chargecutoffd.plist"$(ECHO_END)
-	$(ECHO_NOTHING)chmod 0644 "$(THEOS_STAGING_DIR)$(THEOS_PACKAGE_INSTALL_PREFIX)/Library/LaunchDaemons/com.local.chargecutoffd.plist"$(ECHO_END)
-	$(ECHO_NOTHING)chmod 0755 "$(THEOS_STAGING_DIR)/DEBIAN/postinst" "$(THEOS_STAGING_DIR)/DEBIAN/prerm"$(ECHO_END)
+		> "$(THEOS_STAGING_DIR)/Library/LaunchDaemons/com.local.chargecutoffd.plist"$(ECHO_END)
+	$(ECHO_NOTHING)chmod 0644 "$(THEOS_STAGING_DIR)/Library/LaunchDaemons/com.local.chargecutoffd.plist"$(ECHO_END)
