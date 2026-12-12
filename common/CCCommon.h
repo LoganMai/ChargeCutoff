@@ -3,17 +3,21 @@
 
 #import <Foundation/Foundation.h>
 
-// Rootless / Rootful path compatibility macro
+// Rootless / Rootful path compatibility helper (safe for NSString* variables)
 #if __has_include(<rootless.h>)
     #import <rootless.h>
-    #define CC_ROOT_PATH_NS(path) ROOT_PATH_NS(path)
-#else
-    #if defined(THEOS_PACKAGE_SCHEME_ROOTLESS) || defined(ROOTLESS)
-        #define CC_ROOT_PATH_NS(path) [@"/var/jb" stringByAppendingString:(path)]
-    #else
-        #define CC_ROOT_PATH_NS(path) (path)
-    #endif
 #endif
+
+static inline NSString *CCRootPathNS(NSString *path) {
+#if defined(ROOT_PATH_NS_VAR)
+    return ROOT_PATH_NS_VAR(path);
+#elif defined(THEOS_PACKAGE_SCHEME_ROOTLESS) || defined(ROOTLESS)
+    return [@"/var/jb" stringByAppendingString:path];
+#else
+    return path;
+#endif
+}
+#define CC_ROOT_PATH_NS(path) CCRootPathNS(path)
 
 // Bundle & domain identifiers
 static NSString *const kCCBundleID         = @"com.local.chargecutoff";

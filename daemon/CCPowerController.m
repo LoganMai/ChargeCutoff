@@ -1,4 +1,6 @@
 #import "CCPowerController.h"
+#import <math.h>
+#import <string.h>
 
 @interface CCPowerController () {
     io_service_t _service;

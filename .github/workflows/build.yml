@@ -82,13 +82,22 @@ jobs:
       - name: Biên dịch gói .deb (${{ matrix.variant }})
         if: steps.check.outputs.should_run == 'true'
         run: |
+          set -o pipefail
           make clean
           if [ -n "${{ matrix.scheme }}" ]; then
-            make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+            make package FINALPACKAGE=1 messages=yes THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} 2>&1 | tee build.log
           else
-            make package FINALPACKAGE=1
+            make package FINALPACKAGE=1 messages=yes 2>&1 | tee build.log
           fi
           ls -lh packages/
+
+      - name: Ghi tóm tắt lỗi (nếu thất bại)
+        if: failure()
+        run: |
+          echo "### Build Log (${{ matrix.variant }})" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Tải lên file .deb (Artifacts)
         if: steps.check.outputs.should_run == 'true'
