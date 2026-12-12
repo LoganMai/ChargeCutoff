@@ -1,6 +1,6 @@
 Package: com.local.chargecutoff
 Name: ChargeCutoff
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm
 Description: Tweak ngat sac thong minh cho iOS (ho tro nguong % pin, bao ve qua nhiet, che do Bypass/Disable Inflow, sac day 1 lan).
 Maintainer: LocalDev

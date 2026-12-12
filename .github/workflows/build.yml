@@ -94,6 +94,25 @@ jobs:
             make package FINALPACKAGE=1 messages=yes TARGET="iphone:clang:${THEOS_SDK_VER}:14.0" 2>&1 | tee build.log
           fi
           ls -lh packages/
+          DEB_FILE=$(ls packages/*.deb | head -n 1)
+          echo "=== Verifying package contents: $DEB_FILE ==="
+          mkdir -p /tmp/deb_check
+          (cd /tmp/deb_check && ar x "$GITHUB_WORKSPACE/$DEB_FILE")
+          DATA_TAR=$(ls /tmp/deb_check/data.tar.*)
+          CONTENTS=$(tar -tf "$DATA_TAR")
+          echo "$CONTENTS"
+          for required in \
+            "Library/PreferenceLoader/Preferences/ChargeCutoffPrefs.plist" \
+            "Library/PreferenceBundles/ChargeCutoffPrefs.bundle/ChargeCutoffPrefs" \
+            "Library/MobileSubstrate/DynamicLibraries/ChargeCutoffSB.dylib" \
+            "Library/LaunchDaemons/com.local.chargecutoffd.plist" \
+            "usr/libexec/chargecutoffd"; do
+            if ! echo "$CONTENTS" | grep -q "$required"; then
+              echo "ERROR: Missing required file in .deb: $required"
+              exit 1
+            fi
+          done
+          echo "All required files verified inside .deb!"
 
       - name: Ghi tóm tắt lỗi (nếu thất bại)
         if: failure()

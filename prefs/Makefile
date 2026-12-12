@@ -9,7 +9,3 @@ ChargeCutoffPrefs_INSTALL_PATH := /Library/PreferenceBundles
 ChargeCutoffPrefs_CFLAGS := -fobjc-arc -I../common
 
 include $(THEOS_MAKE_PATH)/bundle.mk
-
-after-stage::
-	$(ECHO_NOTHING)mkdir -p "$(THEOS_STAGING_DIR)/Library/PreferenceLoader/Preferences"$(ECHO_END)
-	$(ECHO_NOTHING)cp entry.plist "$(THEOS_STAGING_DIR)/Library/PreferenceLoader/Preferences/ChargeCutoffPrefs.plist"$(ECHO_END)

@@ -86,14 +86,20 @@
         NSInteger volt = [st[@"voltageMV"] integerValue];
         NSInteger watts = [st[@"adapterWatts"] integerValue];
 
-        [stateSpec setProperty:[NSString stringWithFormat:@"%@ (%ld%% / Raw %ld%%)", stateText, (long)pct, (long)rawPct]
-                        forKey:@"label"];
-        [metricSpec setProperty:[NSString stringWithFormat:@"%.1f°C  •  %ld mA  •  %.2f V  •  %ld W",
-                                 tempC, (long)amp, volt / 1000.0, (long)watts]
-                         forKey:@"label"];
+        NSString *line1 = [NSString stringWithFormat:@"%@ (%ld%% / Raw %ld%%)", stateText, (long)pct, (long)rawPct];
+        NSString *line2 = [NSString stringWithFormat:@"%.1f°C  •  %ld mA  •  %.2f V  •  %ld W",
+                           tempC, (long)amp, volt / 1000.0, (long)watts];
+        [stateSpec setName:line1];
+        [stateSpec setProperty:line1 forKey:@"label"];
+        [metricSpec setName:line2];
+        [metricSpec setProperty:line2 forKey:@"label"];
     } else {
-        [stateSpec setProperty:@"Daemon chargecutoffd chưa phản hồi" forKey:@"label"];
-        [metricSpec setProperty:@"Kiểm tra LaunchDaemon hoặc chạy chargecutoffd --diag" forKey:@"label"];
+        NSString *line1 = @"Daemon chargecutoffd chưa phản hồi";
+        NSString *line2 = @"Kiểm tra LaunchDaemon hoặc chạy chargecutoffd --diag";
+        [stateSpec setName:line1];
+        [stateSpec setProperty:line1 forKey:@"label"];
+        [metricSpec setName:line2];
+        [metricSpec setProperty:line2 forKey:@"label"];
     }
 
     if (stateSpec) [self reloadSpecifier:stateSpec animated:NO];
